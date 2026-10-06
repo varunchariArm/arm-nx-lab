@@ -1,0 +1,168 @@
+diff --git a/backends/arm/runtime/VGFBackend.cpp b/backends/arm/runtime/VGFBackend.cpp
+index c7b735376a..caee0389fd 100644
+--- a/backends/arm/runtime/VGFBackend.cpp
++++ b/backends/arm/runtime/VGFBackend.cpp
+@@ -768,6 +768,14 @@ class VGFBackend final : public ::executorch::runtime::BackendInterface {
+         ET_LOG(Error, "Failed to map Vulkan IO memory");
+         return Error::Internal;
+       }
++      if (!repr->invalidate_output_io(io)) {
++        ET_LOG(Error, "Failed to invalidate cached Vulkan output memory");
++#ifdef ET_EVENT_TRACER_ENABLED
++        event_tracer_end_profiling_delegate(event_tracer, copy_outputs_event);
++        event_tracer_end_profiling_delegate(event_tracer, vgf_execute_event);
++#endif
++        return Error::Internal;
++      }
+       memcpy(tensor->mutable_data_ptr(), data, io_size);
+       repr->unmap_io(io);
+     }
+diff --git a/backends/arm/runtime/VGFSetup.cpp b/backends/arm/runtime/VGFSetup.cpp
+index 9fca73d355..da422cd06e 100644
+--- a/backends/arm/runtime/VGFSetup.cpp
++++ b/backends/arm/runtime/VGFSetup.cpp
+@@ -616,6 +616,28 @@ static bool find_memory_index_from_bits(
+   VkPhysicalDeviceMemoryProperties mem_properties;
+   vkGetPhysicalDeviceMemoryProperties(vk_physical, &mem_properties);
+ 
++  // Opt-in experiment: retain all original requirements, including coherence,
++  // but prefer CPU-cached mappings for host-visible IO. No noncoherent memory
++  // is selected and the original selection remains the fallback.
++  const char* prefer_cached = std::getenv("NX_VGF_PREFER_HOST_CACHED");
++  if (prefer_cached != nullptr && prefer_cached[0] == '1' &&
++      (aims & VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT) != 0 &&
++      (aims & VK_MEMORY_PROPERTY_HOST_COHERENT_BIT) != 0) {
++    const auto preferred = aims | VK_MEMORY_PROPERTY_HOST_CACHED_BIT;
++    for (uint32_t i = 0; i < mem_properties.memoryTypeCount; ++i) {
++      ET_LOG(Info, "NX memory type %u flags=0x%x compatible=%u", i,
++             mem_properties.memoryTypes[i].propertyFlags,
++             (memory_type_bits & (0x1u << i)) != 0);
++      if ((memory_type_bits & (0x1u << i)) != 0 &&
++          (mem_properties.memoryTypes[i].propertyFlags & preferred) == preferred) {
++        *memory_type_out = i;
++        ET_LOG(Info, "NX selected host-cached coherent memory type %u", i);
++        return true;
++      }
++    }
++    ET_LOG(Info, "NX host-cached coherent memory unavailable; original fallback");
++  }
++
+   for (uint32_t i = 0; i < mem_properties.memoryTypeCount; ++i) {
+     if ((memory_type_bits & (0x1u << i)) != 0) {
+       if ((mem_properties.memoryTypes[i].propertyFlags & aims) == aims) {
+@@ -883,6 +905,31 @@ VkResult allocate_memory(
+   return result;
+ }
+ 
++// Only non-aliased output tensors/buffers use this opt-in policy. Inputs,
++// constants, image staging and alias groups keep the original coherent memory.
++static VkResult allocate_io_memory(
++    VkPhysicalDevice physical, VkDevice device,
++    VkMemoryRequirements2 requirements, VkMemoryPropertyFlags aims,
++    bool is_input, VkDeviceMemory* memory, bool* coherent) {
++  *coherent = true;
++  const char* enabled = std::getenv("NX_VGF_CACHED_OUTPUT");
++  if (!is_input && enabled != nullptr && enabled[0] == '1') {
++    const auto cached = (aims & ~VK_MEMORY_PROPERTY_HOST_COHERENT_BIT) |
++        VK_MEMORY_PROPERTY_HOST_CACHED_BIT;
++    uint32_t index = 0;
++    if (find_memory_index(physical, requirements, cached, &index)) {
++      VkPhysicalDeviceMemoryProperties properties;
++      vkGetPhysicalDeviceMemoryProperties(physical, &properties);
++      *coherent = (properties.memoryTypes[index].propertyFlags &
++                   VK_MEMORY_PROPERTY_HOST_COHERENT_BIT) != 0;
++      ET_LOG(Info, "NX cached output memory type=%u coherent=%u", index, *coherent);
++      return allocate_memory(physical, device, requirements, cached, memory);
++    }
++    ET_LOG(Info, "NX cached output unavailable; original coherent fallback");
++  }
++  return allocate_memory(physical, device, requirements, aims, memory);
++}
++
+ VkResult create_tensor_unbound(
+     VkDevice device,
+     VkFormat format,
+@@ -1858,6 +1905,7 @@ bool VgfRepr::process_vgf(
+ 
+           bool is_in = resource_decoder->getCategory(i) ==
+               vgflib::ResourceCategory::INPUT;
++          bool io_host_coherent = true;
+ 
+           if (resource_type == VK_DESCRIPTOR_TYPE_TENSOR_ARM) {
+             VkTensorARM tensor = VK_NULL_HANDLE;
+@@ -1899,12 +1947,12 @@ bool VgfRepr::process_vgf(
+                   VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT |
+                   VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT |
+                   VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+-              result = allocate_memory(
++              result = allocate_io_memory(
+                   vk_physical,
+                   vk_device,
+                   tensor_memory_requirements,
+                   aims,
+-                  &tensor_memory);
++                  is_in, &tensor_memory, &io_host_coherent);
+               if (result != VK_SUCCESS) {
+                 destroy_tensor(vk_device, VK_NULL_HANDLE, tensor);
+                 ET_LOG(
+@@ -1948,6 +1996,7 @@ bool VgfRepr::process_vgf(
+                    owns_memory,
+                    true,
+                    is_in});
++            IOs.back().host_coherent = io_host_coherent;
+             resource_index_to_io_index[i] = static_cast<int>(IOs.size() - 1);
+ 
+             resource_bindings[i] = ResourceBinding{
+@@ -1996,12 +2045,12 @@ bool VgfRepr::process_vgf(
+                   VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT |
+                   VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT |
+                   VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+-              result = allocate_memory(
++              result = allocate_io_memory(
+                   vk_physical,
+                   vk_device,
+                   buffer_memory_requirements,
+                   aims,
+-                  &buffer_memory);
++                  is_in, &buffer_memory, &io_host_coherent);
+               if (result != VK_SUCCESS) {
+                 destroy_buffer(vk_device, buffer);
+                 ET_LOG(
+@@ -2041,6 +2090,7 @@ bool VgfRepr::process_vgf(
+                    owns_memory,
+                    true,
+                    is_in});
++            IOs.back().host_coherent = io_host_coherent;
+             resource_index_to_io_index[i] = static_cast<int>(IOs.size() - 1);
+ 
+             resource_bindings[i] = ResourceBinding{
+diff --git a/backends/arm/runtime/VGFSetup.h b/backends/arm/runtime/VGFSetup.h
+index e4b60bbbf9..3e9e2ceaed 100644
+--- a/backends/arm/runtime/VGFSetup.h
++++ b/backends/arm/runtime/VGFSetup.h
+@@ -51,6 +51,7 @@ typedef struct IO {
+   bool owns_memory = true;
+   bool owns_image_memory = true;
+   bool is_input;
++  bool host_coherent = true;
+ } IO;
+ 
+ typedef struct PersistentMappedMemory {
+@@ -165,6 +166,17 @@ class VgfRepr {
+     (void)io;
+   }
+ 
++  // execute_vgf has already waited for the fence and its command buffer
++  // includes a device-write -> HOST_READ barrier. Whole allocations are mapped
++  // at offset zero, so VK_WHOLE_SIZE also satisfies nonCoherentAtomSize rules.
++  bool invalidate_output_io(const IO* io) const {
++    if (io->host_coherent) return true;
++    const VkMappedMemoryRange range{
++        VK_STRUCTURE_TYPE_MAPPED_MEMORY_RANGE, nullptr,
++        io->memory, 0, VK_WHOLE_SIZE};
++    return vkInvalidateMappedMemoryRanges(vk_device, 1, &range) == VK_SUCCESS;
++  }
++
+   // to work with arm neural statistics data
+   std::vector<VgfNeuralStatisticsSegmentContext>
+   get_neural_statistics_segment_contexts() const;

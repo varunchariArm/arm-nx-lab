@@ -1,0 +1,11 @@
+--- upstream/1_pre_process_shared.h
++++ local/1_pre_process_shared.h
+@@ -78,7 +78,7 @@
+ const float kMotionThreshold = 0.1;
+ const float kMotionThresholdSq = kMotionThreshold * kMotionThreshold;
+ // QAT metadata (`_PreprocessTensor` SINT).
+-const half2 kPreprocessQuant = half2(1.0 / 0.003908163867890835, -128.0);
++const half2 kPreprocessQuant = half2(1.0 / 0.003912401385605335, -128.0);
+ // Temporal feedback is stored as SNORM alias of the graph int8 output, so
+ // convert sampled [-1, 1] values back into the model's [0, 1] domain.
+ const half2 kTemporalFeedbackQuant = half2(0.49999999813735485, -1.0);

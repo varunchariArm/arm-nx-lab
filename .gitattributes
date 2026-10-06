@@ -1,0 +1,2 @@
+# Preserve exact upstream patch bytes, including blank context lines.
+*.patch -whitespace

@@ -1,0 +1,13 @@
+.DS_Store
+.venv
+.cache
+artifacts
+__pycache__/
+*.py[cod]
+*.log
+.env
+.env.*
+*.pem
+*.key
+*.keystore
+local.properties
