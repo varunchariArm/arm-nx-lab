@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="994" viewBox="0 0 960 994" role="img" aria-labelledby="title desc">
+<title id="title">NSS software architecture</title>
+<desc id="desc">Three host build paths supply a workload-gated ADB deployment. In one Android process, Vulkan preprocessing feeds an INT8 adapter, ExecuTorch and NX. Vulkan reconstruction updates persistent history and emits outputs for host scoring.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#42576c"/></marker></defs>
+<rect width="960" height="994" rx="12" fill="#ffffff"/>
+<text x="28" y="38" text-anchor="start" fill="#172b40" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="600"><tspan x="28" dy="0">NSS software architecture</tspan></text>
+<text x="28" y="79" text-anchor="start" fill="#42576c" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="600"><tspan x="28" dy="0">HOST / BUILD, PACKAGE AND DEPLOY</tspan></text>
+<rect x="28" y="100" width="264" height="74" rx="9" fill="#eaf3fc" stroke="#afc2d3"/>
+<text x="160.0" y="131.28" text-anchor="middle" fill="#172b40" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400"><tspan x="160.0" dy="0">Verified QAT checkpoint</tspan><tspan x="160.0" dy="23">torch.export + VgfPartitioner</tspan></text>
+<rect x="28" y="211" width="264" height="74" rx="9" fill="#eaf3fc" stroke="#afc2d3"/>
+<text x="160.0" y="242.28" text-anchor="middle" fill="#172b40" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400"><tspan x="160.0" dy="0">TOSA INT + converter</tspan><tspan x="160.0" dy="23">Fresh VGF in model.pte</tspan></text>
+<polyline points="160,174 160,211" fill="none" stroke="#42576c" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="160,285 160,311 480,311 480,338" fill="none" stroke="#42576c" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="348" y="100" width="264" height="74" rx="9" fill="#eaf3fc" stroke="#afc2d3"/>
+<text x="480.0" y="131.28" text-anchor="middle" fill="#172b40" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400"><tspan x="480.0" dy="0">ET + VGF sources</tspan><tspan x="480.0" dy="23">Android NDK</tspan></text>
+<rect x="348" y="211" width="264" height="74" rx="9" fill="#eaf3fc" stroke="#afc2d3"/>
+<text x="480.0" y="242.28" text-anchor="middle" fill="#172b40" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400"><tspan x="480.0" dy="0">Android executor_runner</tspan><tspan x="480.0" dy="23">Compiled Vulkan shaders</tspan></text>
+<polyline points="480,174 480,211" fill="none" stroke="#42576c" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="480,285 480,311 480,311 480,338" fill="none" stroke="#42576c" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="668" y="100" width="264" height="74" rx="9" fill="#eaf3fc" stroke="#afc2d3"/>
+<text x="800.0" y="131.28" text-anchor="middle" fill="#172b40" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400"><tspan x="800.0" dy="0">Official renderer capture</tspan><tspan x="800.0" dy="23">Color / depth / motion</tspan></text>
+<rect x="668" y="211" width="264" height="74" rx="9" fill="#eaf3fc" stroke="#afc2d3"/>
+<text x="800.0" y="242.28" text-anchor="middle" fill="#172b40" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400"><tspan x="800.0" dy="0">Raw sequence bundle</tspan><tspan x="800.0" dy="23">Jitter / exposure / history</tspan></text>
+<polyline points="800,174 800,211" fill="none" stroke="#42576c" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="800,285 800,311 480,311 480,338" fill="none" stroke="#42576c" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="280" y="338" width="400" height="56" rx="9" fill="#eaf3fc" stroke="#afc2d3"/>
+<text x="480.0" y="372.12" text-anchor="middle" fill="#172b40" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400"><tspan x="480.0" dy="0">ADB launcher + workload gate</tspan></text>
+<polyline points="480,394 480,459" fill="none" stroke="#42576c" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="28" y="434" text-anchor="start" fill="#42576c" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="600"><tspan x="28" dy="0">ANDROID / ONE APPLICATION PROCESS</tspan></text>
+<rect x="280" y="459" width="400" height="54" rx="9" fill="#e8f6ef" stroke="#afc2d3"/>
+<text x="480.0" y="492.12" text-anchor="middle" fill="#172b40" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400"><tspan x="480.0" dy="0">Load raw frame + metadata</tspan></text>
+<polyline points="480,513 480,540" fill="none" stroke="#42576c" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="280" y="540" width="400" height="62" rx="9" fill="#e8f6ef" stroke="#afc2d3"/>
+<text x="480.0" y="565.28" text-anchor="middle" fill="#172b40" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400"><tspan x="480.0" dy="0">App Vulkan context</tspan><tspan x="480.0" dy="23">Depth scatter + preprocessing</tspan></text>
+<polyline points="480,602 480,630" fill="none" stroke="#42576c" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="280" y="630" width="400" height="54" rx="9" fill="#e8f6ef" stroke="#afc2d3"/>
+<text x="480.0" y="663.12" text-anchor="middle" fill="#172b40" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400"><tspan x="480.0" dy="0">INT8 interface adapter</tspan></text>
+<polyline points="480,684 480,711" fill="none" stroke="#42576c" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="280" y="711" width="400" height="64" rx="9" fill="#e8f6ef" stroke="#afc2d3"/>
+<text x="480.0" y="737.12" text-anchor="middle" fill="#172b40" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400"><tspan x="480.0" dy="0">ExecuTorch Method::execute</tspan><tspan x="480.0" dy="24">VgfBackend / NX data graph</tspan></text>
+<text x="28" y="644" text-anchor="start" fill="#42576c" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="400"><tspan x="28" dy="0">App and ET/VGF</tspan><tspan x="28" dy="22">contexts exchange</tspan><tspan x="28" dy="22">host-visible bytes.</tspan></text>
+<polyline points="480,775 480,802" fill="none" stroke="#42576c" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="280" y="802" width="400" height="54" rx="9" fill="#e8f6ef" stroke="#afc2d3"/>
+<text x="480.0" y="835.12" text-anchor="middle" fill="#172b40" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400"><tspan x="480.0" dy="0">Vulkan reconstruction</tspan></text>
+<rect x="730" y="638" width="202" height="90" rx="9" fill="#e8f6ef" stroke="#afc2d3"/>
+<text x="831.0" y="666.44" text-anchor="middle" fill="#172b40" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="400"><tspan x="831.0" dy="0">Persistent color,</tspan><tspan x="831.0" dy="22">derivative and</tspan><tspan x="831.0" dy="22">temporal history</tspan></text>
+<polyline points="680,829 831,829 831,728" fill="none" stroke="#42576c" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="831,638 831,571 680,571" fill="none" stroke="#42576c" stroke-width="2" marker-end="url(#arrow)" stroke-dasharray="6 5"/>
+<text x="815" y="551" text-anchor="middle" fill="#172b40" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400"><tspan x="815" dy="0">Next frame</tspan></text>
+<polyline points="480,856 480,897" fill="none" stroke="#42576c" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="150" y="897" width="660" height="70" rx="9" fill="#eaf3fc" stroke="#afc2d3"/>
+<text x="480.0" y="926.28" text-anchor="middle" fill="#172b40" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400"><tspan x="480.0" dy="0">HDR / selected PNGs / timings → verified ADB download</tspan><tspan x="480.0" dy="23">Host ground-truth scoring + comparison gallery</tspan></text>
+</svg>

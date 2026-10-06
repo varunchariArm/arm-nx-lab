@@ -9,18 +9,7 @@ Vulkan preprocessing, ExecuTorch inference, temporal reconstruction and image
 output run in one Android process. ADB shell access is sufficient; no APK,
 display or root access is required for the normal flow.
 
-```mermaid
-flowchart LR
-    A[Published NSS QAT checkpoint] --> B[torch.export / VgfPartitioner]
-    B --> C[TOSA INT / model-converter]
-    C --> D[Fresh VGF inside model.pte]
-    D --> E[Android ExecuTorch runner]
-    F[Captured color, depth, motion and jitter] --> G[Android Vulkan preprocessing]
-    G --> E
-    E --> H[Android reconstruction and history]
-    H --> I[HDR / PNG / timing outputs]
-    I --> J[Host quality scoring and comparison gallery]
-```
+![NSS checkpoint, AoT compilation, Android execution and host evaluation flow](docs/images/nss-overview.svg)
 
 NSS is temporal renderer reconstruction, not ordinary single-image upscaling.
 The example replays real captured renderer inputs and retains history across

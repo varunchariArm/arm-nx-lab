@@ -4,32 +4,7 @@ NX Image Lab is a headless Android command-line application for Neural Super Sam
 
 ## System boundary
 
-```mermaid
-flowchart LR
-  subgraph Host[macOS: build and evaluation]
-    A[Verified NSS QAT checkpoint] --> B[torch.export + ET VgfPartitioner]
-    B --> C[TOSA INT + model-converter]
-    C --> D[Fresh VGF in model.pte]
-    E[ET source + VGF library + NDK] --> F[Android executor_runner + shaders]
-    G[Official capture] --> H[Raw sequence bundle]
-    D --> I[ADB launcher and workload gate]
-    F --> I
-    H --> I
-  end
-  subgraph Device[Android: application execution]
-    I --> J[Load raw frame and metadata]
-    J --> K[Vulkan depth scatter and preprocess]
-    K --> L[INT8 interface adapter]
-    L --> M[ExecuTorch Method::execute]
-    M --> N[VgfBackend / NX data graph]
-    N --> O[Vulkan reconstruction]
-    O --> P[Persistent color, derivative and temporal history]
-    P --> K
-    O --> Q[HDR frame, selected PNGs, timings]
-  end
-  Q --> R[ADB verified download]
-  R --> S[Offline ground-truth scoring and gallery]
-```
+![NSS host build paths, Android components and temporal history flow](images/nss-architecture.svg)
 
 The model predicts **KPN reconstruction coefficients and temporal parameters**, not a finished RGB picture. This is why the demonstration needs renderer captures with color, depth, motion, jitter, exposure and history. A standalone photograph cannot be fed through this full NSS flow. The host packages raw input bytes; device code in [`native/runtime/nss/`](../native/runtime/nss/) owns decode, packing, shader push constants, history and image output. Ground truth remains on the Mac and is read only by the scorer.
 
@@ -49,29 +24,7 @@ The model predicts **KPN reconstruction coefficients and temporal parameters**, 
 
 ## Runtime frame lifecycle
 
-```mermaid
-sequenceDiagram
-  participant A as ADB launcher
-  participant R as Android executor_runner
-  participant V as App Vulkan context
-  participant E as ExecuTorch method
-  participant N as VGF/NX context
-  A->>R: PTE, raw capture, shader binaries, sequence.json
-  R->>R: Validate model method and tensor contract
-  loop Each captured frame
-    R->>V: Upload color, depth, motion and history state
-    V->>V: Scatter depth; preprocess to 12-channel INT8
-    V-->>R: Host-visible INT8 input bytes
-    R->>E: Prepare input tensor; Method::execute()
-    E->>N: Execute VGF delegate
-    N-->>E: INT8 KPN and temporal outputs
-    E-->>R: Output tensors
-    R->>V: Upload parameters and temporal output
-    V->>V: Reconstruct 1080p HDR; advance ping-pong history
-  end
-  R-->>A: Raw HDR, selected PNGs, timings and hashes
-  A->>A: Verify download; remove owned device staging
-```
+![Per-frame interactions between the runner, application Vulkan context, ExecuTorch and NX](images/nss-frame-lifecycle.svg)
 
 The application Vulkan context and ET/VGF's device context are separate. Their current boundary uses host-visible tensor bytes, so uploads/readbacks and synchronization contribute to `processing_ms`. There is no direct image-buffer interoperability yet. CPU and generic Vulkan controls enter through the same application shaders but use float NCHW PTE interfaces; the adapter converts between those interfaces and the common INT8 shader boundary. These costs are included in processing time and are outside `Method::execute` time.
 
