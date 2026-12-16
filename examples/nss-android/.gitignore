@@ -1,0 +1,6 @@
+.aot/
+native/third_party/stb/*.h
+native/third_party/stb/LICENSE
+first-*/
+continuous-*/
+paced-*/

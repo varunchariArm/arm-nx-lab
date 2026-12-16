@@ -15,6 +15,12 @@ NSS is temporal renderer reconstruction, not ordinary single-image upscaling.
 The example replays real captured renderer inputs and retains history across
 frames. Ground-truth images are used only for offline scoring.
 
+## Arm Learning Path
+
+For the INT8 shared-buffer example, start in [examples/nss-android](examples/nss-android/README.md).
+It has its own Python environment, pinned shared-device runtime, experimental VGF patch and Android runner.
+Run its commands from that directory. The original ExecuTorch 1.5.1 workflow below remains available.
+
 ## Start here
 
 Follow the **[greenfield setup and run guide](docs/NSS_GREENFIELD_SETUP.md)** for

@@ -1,0 +1,9 @@
+{
+  "repository": "Arm/neural-graphics-dataset",
+  "revision": "927bc07a1ad28f2a59c3d957d6b2f9e0f036fadb",
+  "source_path": "nss/test/test_full_resolution_sample.safetensors",
+  "path": "artifacts/nss-reference/dataset/test-full-resolution.safetensors",
+  "sha256": "75ba4530e52c292c61919e18150dfc0c316a69dcecc128511cf8c3e3959b4152",
+  "bytes": 2799377044,
+  "source_url": "https://huggingface.co/datasets/Arm/neural-graphics-dataset/resolve/927bc07a1ad28f2a59c3d957d6b2f9e0f036fadb/nss/test/test_full_resolution_sample.safetensors?download=true"
+}
